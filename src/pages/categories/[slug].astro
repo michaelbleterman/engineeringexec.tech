@@ -5,6 +5,7 @@ import { getCollection } from "astro:content";
 
 const allCategoryLabels: Record<string, string> = {
   agile: "Agile",
+  ai: "AI",
   architecture: "Architecture",
   cloud: "Cloud",
   devops: "DevOps",
@@ -22,6 +23,7 @@ const allCategoryLabels: Record<string, string> = {
 export async function getStaticPaths() {
   const labels: Record<string, string> = {
     agile: "Agile",
+    ai: "AI",
     architecture: "Architecture",
     cloud: "Cloud",
     devops: "DevOps",
