@@ -64,5 +64,9 @@ Desktop.ini
 # Playwright MCP artifacts
 .playwright-mcp/
 
+# Local screenshots and backups
+/*.png
+*backup*/
+
 # Claude Code local settings
 .claude/settings.local.json
