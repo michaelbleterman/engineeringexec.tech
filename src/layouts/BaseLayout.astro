@@ -23,6 +23,7 @@ const {
 const siteUrl = Astro.site?.origin ?? "https://engineeringexec.tech";
 const canonicalUrl = canonical ?? new URL(Astro.url.pathname, siteUrl).href;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const ogImageUrl = ogImage ? new URL(ogImage, siteUrl).href : undefined;
 ---
 
 <!doctype html>
@@ -41,13 +42,13 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:type" content={ogType ?? "website"} />
     <meta property="og:site_name" content="EngineeringExec" />
-    {ogImage && <meta property="og:image" content={ogImage} />}
+    {ogImageUrl && <meta property="og:image" content={ogImageUrl} />}
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content={ogImage ? "summary_large_image" : "summary"} />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
-    {ogImage && <meta name="twitter:image" content={ogImage} />}
+    {ogImageUrl && <meta name="twitter:image" content={ogImageUrl} />}
 
     <!-- RSS -->
     <link rel="alternate" type="application/rss+xml" title="EngineeringExec RSS" href={`${base}/posts/rss.xml`} />
