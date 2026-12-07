@@ -1,0 +1,131 @@
+---
+import ConsentAnalytics from "../components/ConsentAnalytics.astro";
+import "../styles/sre-wizard/tokens.css";
+import "../styles/sre-wizard/components.css";
+import "../styles/sre-wizard/landing.css";
+
+interface Props {
+  title: string;
+  description: string;
+  /** True on the landing page, where the header links are in-page anchors. */
+  home?: boolean;
+  jsonLd?: Record<string, unknown>;
+}
+
+const { title, description, home = false, jsonLd } = Astro.props;
+
+const siteUrl = Astro.site?.origin ?? "https://engineeringexec.tech";
+const canonicalUrl = new URL(Astro.url.pathname, siteUrl).href;
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const root = `${base}/sre-wizard`;
+const anchor = (id: string) => (home ? `#${id}` : `${root}#${id}`);
+
+// One label per section, in page order. Each label is also that section's kicker.
+const sections = [
+  { id: "problem", label: "Problem" },
+  { id: "how", label: "How it works" },
+  { id: "example", label: "Example" },
+  { id: "integrations", label: "Integrations" },
+  { id: "data", label: "Security" },
+  { id: "faq", label: "FAQ" },
+];
+
+const legal = [
+  { href: `${root}/privacy`, label: "Privacy" },
+  { href: `${root}/cookies`, label: "Cookies" },
+  { href: `${root}/terms`, label: "Terms" },
+  { href: `${root}/accessibility`, label: "Accessibility" },
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" type="image/png" href={`${base}/favicon.png`} />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="SRE Wizard" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+
+    <ConsentAnalytics />
+
+    {jsonLd && <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+  </head>
+  <body>
+    <a class="sw-button sw-skip-link" href="#main">Skip to content</a>
+
+    <header class="sw-site-header">
+      <div class="sw-container sw-site-header__inner">
+        <a class="sw-logo" href={root}>
+          <svg class="sw-logo__mark" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
+            <rect width="32" height="32" rx="7" fill="var(--sw-color-accent)"></rect>
+            <rect x="5.5" y="17" width="13" height="6" rx="3" transform="rotate(-45 12 20)" fill="var(--sw-color-on-accent)"></rect>
+            <circle cx="22" cy="10" r="3.5" fill="var(--sw-color-on-accent)"></circle>
+          </svg>
+          SRE Wizard
+        </a>
+        <nav class="sw-nav sw-site-header__nav" aria-label="Page sections">
+          {sections.map(({ id, label }) => (
+            <a href={anchor(id)} data-sw-section={id}>{label}</a>
+          ))}
+          <a href={`${base}/`} data-sw-event="sw_blog_click">Blog</a>
+        </nav>
+        <div class="sw-site-header__actions">
+          <a class="sw-button sw-button--primary sw-button--compact" href={anchor("waitlist")}>Join the waiting list</a>
+        </div>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+
+    <footer class="sw-site-footer">
+      <div class="sw-container sw-site-footer__inner">
+        <a class="sw-logo" href={root}>SRE Wizard</a>
+        <nav class="sw-nav" aria-label="Footer">
+          {sections.map(({ id, label }) => <a href={anchor(id)}>{label}</a>)}
+        </nav>
+        <p class="sw-site-footer__meta">
+          <span>An <a href={`${base}/`}>engineeringexec.tech</a> product</span>
+          <span>
+            Need help fixing your alerting?
+            <a href={`${base}/contact`} data-sw-event="sw_consulting_click">Talk to us</a>
+          </span>
+        </p>
+        <nav class="sw-nav swl-legal" aria-label="Legal">
+          <a href={`${base}/all-posts`}>Blog</a>
+          {legal.map(({ href, label }) => <a href={href}>{label}</a>)}
+          <button type="button" class="swl-linkbutton cky-banner-element">Cookie settings</button>
+        </nav>
+        <p class="swl-note">
+          &copy; {new Date().getFullYear()} Michael Bleterman. All rights reserved. Datadog, PagerDuty, Grafana,
+          Prometheus, Coralogix, Jira Service Management, Opsgenie and other product names are trademarks of their
+          owners. SRE Wizard is independent and is not affiliated with or endorsed by them.
+        </p>
+      </div>
+    </footer>
+
+    <script is:inline>
+      // Links marked data-sw-event report a click to analytics, on every SRE Wizard page.
+      document.querySelectorAll("[data-sw-event]").forEach(function (el) {
+        el.addEventListener("click", function () {
+          if (typeof gtag === "function") {
+            gtag("event", el.getAttribute("data-sw-event"), { product: "sre_wizard" });
+          }
+        });
+      });
+    </script>
+  </body>
+</html>

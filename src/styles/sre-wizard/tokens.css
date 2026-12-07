@@ -1,0 +1,123 @@
+/*
+ * SRE Wizard design tokens: midnight blue. One electric-blue accent on a
+ * near-black navy ground, rounded shapes, Instrument Sans, DM Mono and
+ * Bricolage Grotesque. Dark for everyone; prefers-color-scheme is not used.
+ * Master copy: the design/ folder of the sre-wizard repository.
+ */
+:root {
+  color-scheme: dark;
+
+  /* Neutrals: a blue-tinted near-black */
+  --sw-color-bg: #090d18;
+  --sw-color-surface: #10162a;
+  --sw-color-surface-raised: #172039;
+  --sw-color-surface-sunken: #060912;
+  --sw-color-border: #222b47; /* decorative only, never a control's sole boundary */
+  --sw-color-border-strong: #6a79a3; /* control borders: 3:1 on surface and bg */
+  --sw-color-text: #eaeef8;
+  --sw-color-text-muted: #a5afc8;
+  --sw-color-text-subtle: #8f9ab6;
+
+  /* Brand and interaction: electric blue is the only brand color */
+  --sw-color-accent: #6ea0ff;
+  --sw-color-accent-hover: #93b8ff;
+  --sw-color-accent-subtle: #13224a;
+  --sw-color-accent-text: #8ab2ff; /* links and accent text on surface, bg, accent-subtle */
+  --sw-color-on-accent: #06122e; /* ink on accent fills */
+  --sw-color-focus: #8ab2ff;
+
+  /* Semantic: outcomes (always shipped with words) */
+  --sw-color-success: #63c98f;
+  --sw-color-success-subtle: #12291b;
+  --sw-color-warning: #f39a5c;
+  --sw-color-warning-subtle: #33200f;
+  --sw-color-danger: #f27a72;
+  --sw-color-danger-subtle: #361816;
+  --sw-color-on-danger: #1f0806;
+  --sw-color-info: #86a9f5;
+  --sw-color-info-subtle: #152340;
+
+  /* Semantic: alert severity (paging tools' P1..P4) */
+  --sw-color-sev-1: #f27a72;
+  --sw-color-sev-2: #f39a5c;
+  --sw-color-sev-3: #e3c75a;
+  --sw-color-sev-4: #a7b4aa;
+
+  /* Finding confidence (low also differs by shape: dashed border) */
+  --sw-color-confidence-high: var(--sw-color-success);
+  --sw-color-confidence-medium: var(--sw-color-warning);
+  --sw-color-confidence-low: var(--sw-color-text-subtle);
+
+  /* Typography, self-hosted from design/fonts (see design/README.md) */
+  --sw-font-sans: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --sw-font-mono: 'DM Mono', ui-monospace, 'Cascadia Code', Menlo, monospace;
+  --sw-font-display: 'Bricolage Grotesque', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --sw-text-xs: 0.75rem; /* 12px caption, table header */
+  --sw-text-badge: 0.75rem; /* 12px badge */
+  --sw-text-sm: 0.875rem; /* 14px body-sm and code */
+  --sw-text-button: 0.9375rem; /* 15px buttons */
+  --sw-text-md: 1rem; /* 16px body */
+  --sw-text-lg: 1.125rem; /* 18px h3, wordmark */
+  --sw-text-xl: 1.375rem; /* 22px h2 (display face) */
+  --sw-text-2xl: 1.875rem; /* 30px h1 (display face) */
+  --sw-text-3xl: 2.75rem; /* 44px display */
+  --sw-text-4xl: 3.5rem; /* 56px public hero headline, from 1024px */
+  --sw-weight-regular: 400;
+  --sw-weight-medium: 500;
+  --sw-weight-semibold: 600;
+  --sw-weight-bold: 700;
+  --sw-leading-tight: 1.2;
+  --sw-leading-normal: 1.5; /* 24px on 16px body */
+  --sw-leading-display: 1.05; /* the 56px hero headline */
+  --sw-tracking-display: -0.02em;
+  --sw-tracking-heading: -0.015em;
+  --sw-tracking-caption: 0.02em;
+  --sw-tracking-badge: 0.02em;
+
+  /* Spacing (4px grid) */
+  --sw-space-1: 0.25rem;
+  --sw-space-2: 0.5rem;
+  --sw-space-3: 0.75rem;
+  --sw-space-4: 1rem;
+  --sw-space-5: 1.5rem;
+  --sw-space-6: 2rem;
+  --sw-space-7: 3rem;
+  --sw-space-8: 4rem;
+  --sw-space-word: 0.3em; /* one word space, for facts laid out with flex (sw-meta) */
+
+  /* Shape and depth: rounded; cards rest on a hairline border and a soft shadow */
+  --sw-radius-sm: 6px; /* inputs, code chips, drafted fixes */
+  --sw-radius-md: 12px; /* buttons, cards, callouts */
+  --sw-radius-lg: 20px; /* panels, dialogs, dropzone */
+  --sw-radius-pill: 999px; /* badges, nav items, filter chips */
+  --sw-shadow-sm: 0 1px 2px rgb(0 0 0 / 40%); /* resting cards */
+  --sw-shadow-md: 0 6px 18px rgb(0 0 0 / 50%); /* hovered cards, menus */
+  --sw-shadow-lg: 0 16px 40px rgb(0 0 0 / 60%); /* dialogs */
+
+  /* Layout. Breakpoints (min-width, mobile-first): 768 tablet, 1024 desktop,
+     1440 wide. Custom properties cannot be used in media queries, so these
+     values are repeated there; keep them in sync. */
+  --sw-bp-tablet: 768px;
+  --sw-bp-desktop: 1024px;
+  --sw-bp-wide: 1440px;
+  --sw-target-min: 44px;
+  --sw-icon-size: 1.25rem; /* 20px stroke icons (README, Iconography) */
+  --sw-content-max: 1200px;
+  --sw-summary-width: 18rem; /* 288px: summary column beside the detail */
+  --sw-prose-max: 52rem; /* 832px: line length of public-page prose (hero, lede, section intros) */
+  --sw-signup-max: 32rem; /* 512px: the sign-up email field and button */
+  --sw-logo-mark: 1.75rem; /* 28px: the mark in the app header */
+  --sw-icon: 1.25rem; /* 20px: stroke icons beside words */
+  --sw-avatar: 2rem; /* 32px: the initials disc in the account button */
+  --sw-menu-width: 18rem; /* 288px: the account menu beside its button, from 768px */
+  --sw-help-mark: 1.5rem; /* 24px: the visible "?" disc inside a 44px help button */
+  /* The select's chevron: the icon path of the account button, in text-muted.
+     A data URI cannot read a custom property, so each palette carries its own. */
+  --sw-select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a5afc8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  --sw-gutter: var(--sw-space-4);
+
+  /* Motion */
+  --sw-duration-fast: 120ms;
+  --sw-duration-normal: 200ms;
+  --sw-ease: cubic-bezier(0.2, 0, 0, 1);
+}

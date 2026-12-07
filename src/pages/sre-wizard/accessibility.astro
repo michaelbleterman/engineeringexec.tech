@@ -1,0 +1,49 @@
+---
+import SreWizardLayout from "../../layouts/SreWizardLayout.astro";
+
+const contact = "srewizard@engineeringexec.tech";
+---
+
+<SreWizardLayout
+  title="Accessibility statement | SRE Wizard"
+  description="How the SRE Wizard pages are built for accessibility and how to report a problem."
+>
+  <article class="sw-container swl-prose">
+    <h1>Accessibility statement</h1>
+    <p>Last reviewed: 7 December 2026</p>
+
+    <p>We want everyone to be able to use the SRE Wizard pages, including people who use assistive technology.</p>
+
+    <h2>Standard</h2>
+    <p>
+      These pages are designed to the Web Content Accessibility Guidelines (WCAG) 2.2 at level AA. Israeli Standard 5568
+      is based on an earlier version of the same guidelines at the same level.
+    </p>
+
+    <h2>What we do</h2>
+    <ul>
+      <li>The pages work with a keyboard, with a visible focus indicator and a "Skip to content" link.</li>
+      <li>Text and controls are designed to meet AA contrast, and the layout adapts to phones and to zoomed text.</li>
+      <li>Charts and diagrams have text alternatives, and no information is carried by colour alone.</li>
+      <li>Motion is reduced when your device asks for it.</li>
+      <li>
+        We checked the pages at phone, tablet and desktop sizes, with an automated checker and by hand, at the review
+        date above.
+      </li>
+    </ul>
+
+    <h2>Known limits</h2>
+    <p>
+      The alert-to-page diagram and wide tables scroll sideways on small screens. The cookie banner and the spam
+      protection on the form come from other companies, and we do not control how they are built. If the sign-up form
+      does not work for you, write to us and we will add you. Our checks do not catch everything, so we welcome reports.
+    </p>
+
+    <h2>Contact</h2>
+    <p>
+      If something does not work for you, write to Michael Bleterman at
+      <a href={`mailto:${contact}`}>{contact}</a>. Tell us the page and what happened. We aim to reply within 10 working
+      days and will give you the information another way if needed.
+    </p>
+  </article>
+</SreWizardLayout>

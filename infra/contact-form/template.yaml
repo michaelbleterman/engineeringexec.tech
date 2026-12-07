@@ -14,11 +14,12 @@ Resources:
     Properties:
       Handler: app.lambda_handler
       CodeUri: src/
-      Description: Handles contact form submissions and sends email via SES
+      Description: Handles contact form and SRE Wizard waiting-list submissions and sends email via SES
       ReservedConcurrentExecutions: 5
       Environment:
         Variables:
           RECAPTCHA_SCORE_THRESHOLD: "0.5"
+          WAITLIST_CONTACT_EMAIL: "srewizard@engineeringexec.tech"
           ALLOWED_ORIGINS: "https://engineeringexec.tech,https://www.engineeringexec.tech,https://michaelbleterman.github.io,http://localhost:4321"
       FunctionUrlConfig:
         AuthType: NONE
@@ -50,6 +51,7 @@ Resources:
                 - !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/engineeringexec/contact/recaptcha_secret
                 - !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/engineeringexec/contact/recipient_email
                 - !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/engineeringexec/contact/sender_email
+                - !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/engineeringexec/contact/waitlist_recipient_email
 
 Outputs:
   ContactFunctionUrl:

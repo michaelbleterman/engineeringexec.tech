@@ -1,0 +1,768 @@
+/* SRE Wizard components (sw-*), trimmed to the classes these pages use.
+ * Master copy: the design/ folder of the sre-wizard repository. Change it there first. */
+@font-face {
+  font-family: "Instrument Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/instrument-sans-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Instrument Sans";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("fonts/instrument-sans-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Instrument Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("fonts/instrument-sans-latin-600-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "DM Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/dm-mono-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "DM Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("fonts/dm-mono-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("fonts/bricolage-grotesque-latin-600-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("fonts/bricolage-grotesque-latin-700-normal.woff2") format("woff2");
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--sw-color-bg);
+  color: var(--sw-color-text);
+  font-family: var(--sw-font-sans);
+  font-size: var(--sw-text-md);
+  line-height: var(--sw-leading-normal);
+}
+
+/* h1 and h2 use the display face; h3 stays in the UI face. */
+h1,
+h2,
+h3 {
+  line-height: var(--sw-leading-tight);
+  margin: 0 0 var(--sw-space-3);
+}
+h1 {
+  font-family: var(--sw-font-display);
+  font-size: var(--sw-text-2xl);
+  font-weight: var(--sw-weight-bold);
+  letter-spacing: var(--sw-tracking-heading);
+}
+h2 {
+  font-family: var(--sw-font-display);
+  font-size: var(--sw-text-xl);
+  font-weight: var(--sw-weight-semibold);
+  letter-spacing: var(--sw-tracking-heading);
+}
+h3 {
+  font-family: var(--sw-font-sans);
+  font-size: var(--sw-text-lg);
+  font-weight: var(--sw-weight-semibold);
+}
+
+/* Inline code is a small chip on the sunken ground. */
+code {
+  font-family: var(--sw-font-mono);
+  font-size: var(--sw-text-sm);
+  overflow-wrap: anywhere; /* long monitor queries and ids must not widen the page */
+}
+code {
+  padding: 0 var(--sw-space-1);
+  border-radius: var(--sw-radius-sm);
+  background: var(--sw-color-surface-sunken);
+}
+
+a {
+  color: var(--sw-color-accent-text);
+  text-underline-offset: 3px;
+}
+a:hover:not(.sw-button, .sw-logo) {
+  text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--sw-color-focus);
+  outline-offset: 2px;
+}
+
+/* Caption: small sentence-case section labels ("Evidence", "Recommendation"). */
+.sw-caption {
+  font-family: var(--sw-font-sans);
+  font-size: var(--sw-text-xs);
+  font-weight: var(--sw-weight-semibold);
+  line-height: var(--sw-leading-normal);
+  letter-spacing: var(--sw-tracking-caption);
+  color: var(--sw-color-text-subtle);
+}
+
+/* Logo: the mark (design/logo/sre-wizard-mark.svg) plus the word as live text. */
+.sw-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sw-space-2);
+  min-height: var(--sw-target-min);
+  color: var(--sw-color-text);
+  font-family: var(--sw-font-display);
+  font-size: var(--sw-text-lg);
+  font-weight: var(--sw-weight-bold);
+  letter-spacing: var(--sw-tracking-heading);
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.sw-logo__mark {
+  display: block;
+  width: var(--sw-logo-mark);
+  height: var(--sw-logo-mark);
+  flex: none;
+}
+
+/* Navigation: pill items; the current page sits on the accent-subtle ground. */
+.sw-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sw-space-1);
+}
+.sw-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--sw-target-min);
+  padding: 0 var(--sw-space-3);
+  border-radius: var(--sw-radius-pill);
+  color: var(--sw-color-text-muted);
+  font-weight: var(--sw-weight-medium);
+  text-decoration: none;
+}
+.sw-nav a:hover {
+  color: var(--sw-color-text);
+  background: var(--sw-color-surface-raised);
+}
+.sw-nav a[aria-current="page"] {
+  color: var(--sw-color-text);
+  background: var(--sw-color-accent-subtle);
+}
+
+/* A value that must not break, such as a date range in a sw-dl value. */
+.sw-nowrap {
+  white-space: nowrap;
+}
+
+.sw-table-wrap {
+  overflow-x: auto;
+}
+.sw-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sw-space-4);
+}
+/* Stacks and findings space their children with gap; margins would double it. */
+.sw-stack > *,
+.sw-finding > * {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+.sw-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sw-space-2);
+  flex-wrap: wrap;
+}
+
+/* Button: 44px minimum target (WCAG 2.5.5 / 2.5.8). One primary per view. */
+.sw-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--sw-target-min);
+  min-width: var(--sw-target-min);
+  gap: var(--sw-space-2);
+  padding: 0 var(--sw-space-5);
+  border-radius: var(--sw-radius-md);
+  border: 1px solid var(--sw-color-border-strong);
+  background: var(--sw-color-surface);
+  color: var(--sw-color-text);
+  font: inherit;
+  font-size: var(--sw-text-button);
+  font-weight: var(--sw-weight-semibold);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background var(--sw-duration-fast) var(--sw-ease),
+    box-shadow var(--sw-duration-fast) var(--sw-ease);
+}
+.sw-button:hover {
+  background: var(--sw-color-surface-raised);
+}
+.sw-button--primary {
+  background: var(--sw-color-accent);
+  border-color: var(--sw-color-accent);
+  color: var(--sw-color-on-accent);
+  box-shadow: var(--sw-shadow-sm);
+}
+.sw-button--primary:hover {
+  background: var(--sw-color-accent-hover);
+  border-color: var(--sw-color-accent-hover);
+}
+.sw-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Card: hairline border and a soft resting shadow. */
+.sw-card {
+  background: var(--sw-color-surface);
+  border: 1px solid var(--sw-color-border);
+  border-radius: var(--sw-radius-md);
+  padding: var(--sw-space-4);
+  box-shadow: var(--sw-shadow-sm);
+}
+@media (min-width: 768px) {
+  .sw-card {
+    padding: var(--sw-space-5);
+  }
+}
+
+/* Badge: severity, confidence, kind. A pill, always with text. */
+.sw-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sw-space-1);
+  padding: 0 var(--sw-space-3);
+  border-radius: var(--sw-radius-pill);
+  border: 1px solid currentColor;
+  background: var(--sw-color-surface-sunken);
+  color: var(--sw-color-text-muted);
+  font-family: var(--sw-font-sans);
+  font-size: var(--sw-text-badge);
+  font-weight: var(--sw-weight-semibold);
+  line-height: 1.67;
+  letter-spacing: var(--sw-tracking-badge);
+  white-space: nowrap;
+}
+.sw-badge--sev-1 {
+  color: var(--sw-color-sev-1);
+}
+.sw-badge--confidence-high {
+  color: var(--sw-color-confidence-high);
+}
+
+/* Table */
+.sw-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--sw-text-sm);
+}
+.sw-table th {
+  text-align: left;
+  font-size: var(--sw-text-xs);
+  font-weight: var(--sw-weight-semibold);
+  letter-spacing: var(--sw-tracking-caption);
+  color: var(--sw-color-text-muted);
+  border-bottom: 1px solid var(--sw-color-border-strong);
+  padding: var(--sw-space-2);
+}
+@media (min-width: 768px) {
+  .sw-table th {
+    padding: var(--sw-space-2) var(--sw-space-3);
+  }
+}
+/* Row headers read as body text, not as column labels. */
+.sw-table th[scope="row"] {
+  font-size: var(--sw-text-sm);
+  font-weight: var(--sw-weight-medium);
+  letter-spacing: normal;
+  color: var(--sw-color-text);
+  border-bottom: 1px solid var(--sw-color-border);
+  padding: var(--sw-space-3);
+}
+.sw-table tbody tr:last-child th[scope="row"] {
+  border-bottom: 0;
+}
+.sw-table td {
+  border-bottom: 1px solid var(--sw-color-border);
+  padding: var(--sw-space-3) var(--sw-space-2);
+  vertical-align: middle;
+}
+/* Phones: tight cell padding so a short table fits 375px without scrolling. */
+.sw-table th:first-child,
+.sw-table td:first-child {
+  padding-left: 0;
+}
+.sw-table th:last-child,
+.sw-table td:last-child {
+  padding-right: 0;
+}
+@media (min-width: 768px) {
+  .sw-table td {
+    padding: var(--sw-space-3);
+  }
+  .sw-table th:first-child,
+  .sw-table td:first-child {
+    padding-left: var(--sw-space-3);
+  }
+  .sw-table th:last-child,
+  .sw-table td:last-child {
+    padding-right: var(--sw-space-3);
+  }
+}
+.sw-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+/* Ids stay whole in tables; the table scrolls inside sw-table-wrap instead. */
+.sw-table code {
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+
+/* Form */
+.sw-input {
+  font: inherit;
+  font-size: max(16px, 1em); /* below 16px, iOS zooms on focus */
+  min-height: var(--sw-target-min);
+  padding: var(--sw-space-2) var(--sw-space-3);
+  border-radius: var(--sw-radius-sm);
+  border: 1px solid var(--sw-color-border-strong);
+  background: var(--sw-color-surface);
+  color: var(--sw-color-text);
+}
+
+.sw-input[aria-invalid="true"] {
+  border-color: var(--sw-color-danger);
+}
+
+.sw-input::placeholder {
+  color: var(--sw-color-text-muted);
+  opacity: 1;
+}
+
+select.sw-input {
+  appearance: none;
+  padding-right: calc(var(--sw-space-4) + var(--sw-icon) + var(--sw-space-3));
+  background-image: var(--sw-select-chevron);
+  background-repeat: no-repeat;
+  background-position: right var(--sw-space-4) center;
+  background-size: var(--sw-icon) var(--sw-icon);
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+select.sw-input:disabled {
+  cursor: not-allowed;
+}
+/* Forced colors drop our colors: give the select back its system arrow. */
+@media (forced-colors: active) {
+  select.sw-input {
+    appearance: auto;
+    background-image: none;
+    padding-right: var(--sw-space-3);
+  }
+}
+
+/* Finding: the product's core unit. Evidence and fix are never hidden. */
+.sw-finding {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr); /* wide drafts scroll inside, not the page */
+  gap: var(--sw-space-4);
+}
+/* A section label sits close to its own content. */
+.sw-finding section {
+  gap: var(--sw-space-2);
+}
+.sw-finding__summary {
+  color: var(--sw-color-text-muted);
+}
+.sw-finding__evidence {
+  font-size: var(--sw-text-sm);
+  color: var(--sw-color-text-muted);
+}
+
+.sw-muted {
+  color: var(--sw-color-text-muted);
+}
+
+/* Icon: a 20px rounded stroke icon in currentColor, always beside words. */
+.sw-icon {
+  width: var(--sw-icon);
+  height: var(--sw-icon);
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* On a screen the menu leads to (Settings), the button carries the current mark. */
+.sw-menu__item[aria-current="page"] {
+  background: var(--sw-color-accent-subtle);
+  font-weight: var(--sw-weight-semibold);
+}
+
+/* Text for screen readers only (status announcements, table captions). */
+.sw-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Skip link: off screen until focused, then the first thing on the page. */
+.sw-skip-link {
+  position: absolute;
+  left: var(--sw-gutter);
+  top: var(--sw-space-2);
+  z-index: 1;
+  transform: translateY(-200%);
+}
+.sw-skip-link:focus-visible {
+  transform: none;
+}
+
+/* Container: the content width every public section shares. */
+.sw-container {
+  width: 100%;
+  max-width: var(--sw-content-max);
+  margin-inline: auto;
+  padding-inline: var(--sw-gutter);
+}
+@media (min-width: 768px) {
+  .sw-container {
+    padding-inline: var(--sw-space-5);
+  }
+}
+
+/* Site header: logo, section links (desktop), then Log in and Sign up. */
+.sw-site-header {
+  background: var(--sw-color-surface);
+  border-bottom: 1px solid var(--sw-color-border);
+}
+.sw-site-header__inner {
+  display: flex;
+  align-items: center;
+  gap: var(--sw-space-2) var(--sw-space-4);
+  padding-block: var(--sw-space-2);
+}
+.sw-site-header__nav {
+  display: none;
+}
+.sw-site-header__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sw-space-2);
+  margin-left: auto;
+}
+@media (min-width: 1024px) {
+  .sw-site-header__nav {
+    display: flex;
+  }
+}
+
+/* Compact button: same 44px target, narrower padding (headers on phones). */
+.sw-button--compact {
+  padding: 0 var(--sw-space-4);
+}
+
+/* Section: vertical rhythm between public-page sections; hairline between them. */
+.sw-section {
+  padding-block: var(--sw-space-7);
+  border-top: 1px solid var(--sw-color-border);
+}
+.sw-section > .sw-container > * {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+@media (min-width: 1024px) {
+  .sw-section {
+    padding-block: var(--sw-space-8);
+  }
+}
+
+/* Hero: the pitch. Display size from tablet up; h1 size on phones. */
+.sw-lede {
+  max-width: var(--sw-prose-max);
+  margin: 0;
+  color: var(--sw-color-text-muted);
+  font-size: var(--sw-text-lg);
+}
+
+/* Grid: one column on phones, two from tablet, three with --3 from desktop. */
+.sw-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sw-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 768px) {
+  .sw-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sw-space-5);
+  }
+}
+@media (min-width: 1024px) {
+  .sw-grid--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Site footer */
+.sw-site-footer {
+  padding-block: var(--sw-space-6);
+  border-top: 1px solid var(--sw-color-border);
+  background: var(--sw-color-surface);
+  color: var(--sw-color-text-muted);
+  font-size: var(--sw-text-sm);
+}
+.sw-site-footer__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sw-space-3) var(--sw-space-5);
+}
+
+/* Progress summary: a finished checklist folded into one line (details/summary). */
+
+.sw-badge--accent {
+  color: var(--sw-color-accent-text);
+  background: var(--sw-color-accent-subtle);
+}
+
+/* Kicker: a short accent label above a section heading ("The gap"). */
+.sw-kicker {
+  margin: 0;
+  color: var(--sw-color-accent-text);
+  font-size: var(--sw-text-sm);
+  font-weight: var(--sw-weight-semibold);
+  letter-spacing: var(--sw-tracking-caption);
+}
+
+/* Declared after .sw-section's 1024px rule, so it wins at every width. */
+.sw-section__head {
+  display: grid;
+  gap: var(--sw-space-3);
+  max-width: var(--sw-prose-max);
+}
+.sw-section__head > * {
+  margin: 0;
+}
+
+/* Hero, split: copy and form, then the product visual; side by side from 1024px.
+ * A soft accent glow sits behind the visual, drawn only from tokens. */
+
+.sw-signup {
+  display: grid;
+  gap: var(--sw-space-2);
+  width: 100%;
+  max-width: var(--sw-signup-max);
+  margin: 0;
+}
+.sw-signup__label {
+  font-size: var(--sw-text-sm);
+  font-weight: var(--sw-weight-semibold);
+}
+.sw-signup__row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sw-space-2);
+}
+.sw-signup__row .sw-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+@media (min-width: 768px) {
+  .sw-signup__row {
+    flex-direction: row;
+  }
+}
+.sw-signup__note {
+  margin: 0;
+  color: var(--sw-color-text-muted);
+  font-size: var(--sw-text-sm);
+}
+
+/* Before and after: a table of large numbers, each with a thin bar drawn in SVG (the numbers
+ * carry the meaning; the bars are aria-hidden). SVG width attributes, not inline styles, so the
+ * CSP needs no 'unsafe-inline'. */
+.sw-compare {
+  width: 100%;
+  border-collapse: collapse;
+}
+.sw-compare th,
+.sw-compare td {
+  padding: var(--sw-space-3) 0;
+  border-bottom: 1px solid var(--sw-color-border);
+  text-align: left;
+  vertical-align: top;
+}
+.sw-compare thead th {
+  color: var(--sw-color-text-muted);
+  font-size: var(--sw-text-xs);
+  font-weight: var(--sw-weight-semibold);
+  letter-spacing: var(--sw-tracking-caption);
+  border-bottom-color: var(--sw-color-border-strong);
+}
+.sw-compare tbody th {
+  padding-right: var(--sw-space-3);
+  font-weight: var(--sw-weight-medium);
+}
+.sw-compare td {
+  width: 30%;
+  padding-left: var(--sw-space-3);
+  font-family: var(--sw-font-display);
+  font-size: var(--sw-text-xl);
+  font-weight: var(--sw-weight-bold);
+  letter-spacing: var(--sw-tracking-display);
+  line-height: var(--sw-leading-tight);
+  white-space: nowrap;
+}
+.sw-compare__after {
+  color: var(--sw-color-accent-text);
+}
+.sw-compare tbody tr:last-child > * {
+  border-bottom: 0;
+}
+@media (min-width: 768px) {
+  .sw-compare td {
+    font-size: var(--sw-text-2xl);
+  }
+}
+.sw-bar {
+  display: block;
+  width: 100%;
+  height: var(--sw-space-2);
+  margin-top: var(--sw-space-2);
+}
+.sw-bar__track {
+  fill: var(--sw-color-surface-raised);
+}
+.sw-bar__fill {
+  fill: var(--sw-color-text-subtle);
+}
+.sw-bar__fill--after {
+  fill: var(--sw-color-accent);
+}
+
+/* Ticks: what it reads (check) and what it never needs (cross). Words carry the meaning. */
+.sw-ticks {
+  display: grid;
+  gap: var(--sw-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sw-ticks > li {
+  display: grid;
+  grid-template-columns: var(--sw-icon) minmax(0, 1fr);
+  gap: var(--sw-space-2);
+  align-items: start;
+}
+.sw-ticks .sw-icon {
+  margin-top: var(--sw-space-1);
+  color: var(--sw-color-success);
+}
+.sw-ticks--no .sw-icon {
+  color: var(--sw-color-text-muted);
+}
+
+/* FAQ: native details and summary; the question is an h3 inside the summary. */
+.sw-faq {
+  display: grid;
+  max-width: var(--sw-prose-max);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--sw-color-border);
+}
+.sw-faq__item {
+  border-bottom: 1px solid var(--sw-color-border);
+}
+.sw-faq__item > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sw-space-3);
+  min-height: var(--sw-target-min);
+  padding-block: var(--sw-space-4);
+  cursor: pointer;
+  list-style: none;
+}
+.sw-faq__item > summary::-webkit-details-marker {
+  display: none;
+}
+.sw-faq__item > summary::after {
+  content: "+" / "";
+  flex: none;
+  width: var(--sw-icon);
+  color: var(--sw-color-accent-text);
+  font-size: var(--sw-text-xl);
+  line-height: 1;
+  text-align: center;
+  transition: transform var(--sw-duration-normal) var(--sw-ease);
+}
+.sw-faq__item[open] > summary::after {
+  transform: rotate(45deg);
+}
+.sw-faq__item > summary:focus-visible {
+  outline: 2px solid var(--sw-color-focus);
+  outline-offset: 2px;
+  border-radius: var(--sw-radius-sm);
+}
+.sw-faq__item > summary h3 {
+  margin: 0;
+  font-size: var(--sw-text-md);
+  font-weight: var(--sw-weight-semibold);
+  line-height: var(--sw-leading-normal);
+}
+.sw-faq__answer {
+  margin: 0;
+  padding-bottom: var(--sw-space-4);
+  color: var(--sw-color-text-muted);
+}
+
+/* Footer meta line: the publisher and the quiet consulting link, under a hairline. */
+.sw-site-footer__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sw-space-1) var(--sw-space-5);
+  width: 100%;
+  margin: 0;
+  padding-top: var(--sw-space-4);
+  border-top: 1px solid var(--sw-color-border);
+}

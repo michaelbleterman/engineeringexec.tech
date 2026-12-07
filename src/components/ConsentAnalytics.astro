@@ -1,0 +1,29 @@
+---
+// Consent banner and analytics, shared by every layout so the ids live in one place.
+// Order matters: CookieYes, then the Consent Mode v2 defaults, then GA4.
+---
+
+<!-- CookieYes consent banner -->
+<script is:inline id="cookieyes" src="https://cdn-cookieyes.com/client_data/f248354b6e968ef3c48124ac1e5bc004/script.js"></script>
+
+<!-- Google Consent Mode v2 defaults (must precede gtag config) -->
+<script is:inline>
+  window.dataLayer = window.dataLayer || [];
+  function gtag() { dataLayer.push(arguments); }
+  gtag("consent", "default", {
+    ad_storage: "denied",
+    ad_user_data: "denied",
+    ad_personalization: "denied",
+    analytics_storage: "denied",
+    functionality_storage: "denied",
+    personalization_storage: "denied",
+    security_storage: "granted",
+  });
+</script>
+
+<!-- Google Analytics (GA4) -->
+<script is:inline async src="https://www.googletagmanager.com/gtag/js?id=G-6Q5V3L77KW"></script>
+<script is:inline>
+  gtag("js", new Date());
+  gtag("config", "G-6Q5V3L77KW");
+</script>
