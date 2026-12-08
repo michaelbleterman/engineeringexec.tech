@@ -14,6 +14,18 @@ os.environ["ALLOWED_ORIGINS"] = "https://engineeringexec.tech,http://localhost:4
 
 from app import lambda_handler, ALLOWED_ORIGINS, _sanitize  # noqa: E402
 
+
+@pytest.fixture(autouse=True)
+def _no_real_ssm():
+    """Tests never read real parameters, even on a machine with AWS credentials."""
+    import app
+
+    missing = app.ssm.exceptions.ParameterNotFound(
+        {"Error": {"Code": "ParameterNotFound", "Message": "not set"}}, "GetParameter"
+    )
+    with mock.patch.object(app.ssm, "get_parameter", side_effect=missing):
+        yield
+
 # Reset cached origins so env var is picked up
 ALLOWED_ORIGINS.clear()
 
