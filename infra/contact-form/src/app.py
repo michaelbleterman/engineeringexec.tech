@@ -61,6 +61,7 @@ WAITLIST_PLACEMENTS = frozenset({"hero", "closing"})
 # Public address shown in the confirmation email: replies and unsubscribe requests go here.
 WAITLIST_CONTACT_DEFAULT = "srewizard@engineeringexec.tech"
 WAITLIST_PAGE_URL = "https://engineeringexec.tech/sre-wizard"
+WAITLIST_LOGO_URL = "https://engineeringexec.tech/assets/sre-wizard/email-logo.png"
 
 ALLOWED_ORIGINS: set[str] = set()
 
@@ -161,26 +162,61 @@ def _sanitize(value: str) -> str:
     return value.replace("\r", "").replace("\n", "").strip()
 
 
-def _confirmation_text(source_tool: str, paging_tool: str, contact: str) -> str:
-    """The "we got you" email. Fixed text; the only variable parts come from allow-lists."""
-    tools = [t for t in (source_tool, paging_tool) if t and t != "Other"]
-    stack = f"You told us you run {' and '.join(tools)}.\n\n" if tools else ""
+def _confirmation_text(contact: str) -> str:
+    """Plain-text part of the confirmation email. Fixed text, the same for everyone."""
     return (
-        "Hello,\n\n"
-        "You are on the waiting list for SRE Wizard. Thank you for joining.\n\n"
-        f"{stack}"
-        "What happens next: we will email you when SRE Wizard opens. Before that we may "
-        "ask you a short question about your alerting.\n\n"
-        f"To unsubscribe, reply to this email with the word \"unsubscribe\" or write to {contact}. "
-        "We remove addresses by hand, usually within a few days.\n\n"
+        "You are on the SRE Wizard waiting list\n\n"
+        "Thank you for joining. We will email you when SRE Wizard opens. "
+        "Before that we may ask you a short question about your alerting.\n\n"
+        f"To unsubscribe, reply to this email with the word \"unsubscribe\" or write to {contact}.\n\n"
         "If you did not sign up, reply and tell us, and we will delete your address.\n\n"
-        "Michael Bleterman\n"
-        "SRE Wizard, engineeringexec.tech\n"
+        "SRE Wizard\n"
         f"{WAITLIST_PAGE_URL}\n"
     )
 
 
-def _send_confirmation(sender: str, email: str, source_tool: str, paging_tool: str) -> bool:
+def _confirmation_html(contact: str) -> str:
+    """HTML part of the confirmation email: tables and inline styles, for mail clients."""
+    font = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;"
+    return (
+        '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        "<title>You are on the SRE Wizard waiting list</title></head>"
+        '<body style="margin:0;padding:0;background:#eef1f8;">'
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" '
+        'style="background:#eef1f8;"><tr><td align="center" style="padding:32px 16px;">'
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" '
+        'style="max-width:560px;background:#ffffff;border-radius:12px;overflow:hidden;">'
+        '<tr><td style="background:#090d18;padding:24px 32px;">'
+        '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>'
+        f'<td style="padding-right:12px;"><img src="{WAITLIST_LOGO_URL}" width="32" height="32" alt="" '
+        'style="display:block;border:0;border-radius:7px;"></td>'
+        f'<td style="{font}font-size:20px;font-weight:700;color:#eaeef8;">SRE Wizard</td>'
+        "</tr></table></td></tr>"
+        f'<tr><td style="padding:32px;{font}color:#1a2238;">'
+        '<h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;color:#090d18;">'
+        "You are on the waiting list</h1>"
+        '<p style="margin:0 0 16px;font-size:16px;line-height:1.6;">Thank you for joining. '
+        "We will email you when SRE Wizard opens. Before that we may ask you a short question "
+        "about your alerting.</p>"
+        '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0;">'
+        '<tr><td style="background:#1f4fd1;border-radius:8px;">'
+        f'<a href="{WAITLIST_PAGE_URL}" style="display:inline-block;padding:12px 20px;{font}'
+        'font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;">See what SRE Wizard will do</a>'
+        "</td></tr></table>"
+        '<p style="margin:0;font-size:14px;line-height:1.6;color:#4a5578;">If you did not sign up, '
+        "reply and tell us, and we will delete your address.</p>"
+        "</td></tr>"
+        f'<tr><td style="padding:20px 32px;border-top:1px solid #e1e6f2;{font}'
+        'font-size:13px;line-height:1.6;color:#5b6685;">'
+        'To unsubscribe, reply to this email with the word "unsubscribe" or write to '
+        f'<a href="mailto:{contact}" style="color:#1f4fd1;">{contact}</a>.<br>'
+        f'SRE Wizard, <a href="{WAITLIST_PAGE_URL}" style="color:#1f4fd1;">engineeringexec.tech/sre-wizard</a>'
+        "</td></tr></table></td></tr></table></body></html>"
+    )
+
+
+def _send_confirmation(sender: str, email: str) -> bool:
     """Email the person who joined. A failure here never fails the sign-up."""
     contact = os.environ.get("WAITLIST_CONTACT_EMAIL", "") or WAITLIST_CONTACT_DEFAULT
     try:
@@ -191,10 +227,8 @@ def _send_confirmation(sender: str, email: str, source_tool: str, paging_tool: s
             Message={
                 "Subject": {"Data": "You are on the SRE Wizard waiting list", "Charset": "UTF-8"},
                 "Body": {
-                    "Text": {
-                        "Data": _confirmation_text(source_tool, paging_tool, contact),
-                        "Charset": "UTF-8",
-                    }
+                    "Text": {"Data": _confirmation_text(contact), "Charset": "UTF-8"},
+                    "Html": {"Data": _confirmation_html(contact), "Charset": "UTF-8"},
                 },
             },
         )
@@ -222,7 +256,6 @@ def _handle_waitlist(body: dict) -> dict:
     # Explicit consent to our emails, given with the form's checkbox.
     if body.get("consent") is not True:
         return _error(400, "Consent is required.")
-    is_update = body.get("update") is True
 
     if len(email) > MAX_EMAIL_LEN or not WAITLIST_EMAIL_RE.match(email):
         return _error(400, "Invalid email address.")
@@ -255,11 +288,7 @@ def _handle_waitlist(body: dict) -> dict:
             ReplyToAddresses=[email],
             Message={
                 "Subject": {
-                    "Data": (
-                        "SRE Wizard waiting list: stack added"
-                        if is_update
-                        else "SRE Wizard waiting list sign-up"
-                    ),
+                    "Data": "SRE Wizard waiting list sign-up",
                     "Charset": "UTF-8",
                 },
                 "Body": {
@@ -281,9 +310,8 @@ def _handle_waitlist(body: dict) -> dict:
         logger.error("SES send_email failed for waiting list: %s", type(exc).__name__)
         return _error(500, "Failed to sign up. Please try again later.")
 
-    # The list entry is stored. Now tell the person, once per sign-up.
-    if not is_update:
-        _send_confirmation(sender, email, source_tool, paging_tool)
+    # The list entry is stored. Now tell the person.
+    _send_confirmation(sender, email)
 
     return {
         "statusCode": 200,

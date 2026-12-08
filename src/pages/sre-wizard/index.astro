@@ -46,29 +46,19 @@ const jsonLd = {
               placeholder="you@example.com"
               aria-describedby="wl-status-hero wl-note-hero"
             />
-            <button class="sw-button sw-button--primary" type="submit" disabled>
+            <button class="sw-button sw-button--primary" type="button" data-sw-opener disabled>
               Join the waiting list
             </button>
           </div>
-
-          <label class="swl-consent" for="wl-consent-hero">
-            <input id="wl-consent-hero" name="consent" type="checkbox" required />
-            <span>
-              I agree to get emails from SRE Wizard: a confirmation email, a notice when it launches and an occasional
-              question about what I need. I can unsubscribe at any time.
-            </span>
-          </label>
 
           <div class="sw-visually-hidden" aria-hidden="true">
             <label for="wl-website-hero">Leave this field empty</label>
             <input id="wl-website-hero" name="sw_extra" type="text" tabindex="-1" autocomplete="off" />
           </div>
 
-          <p class="sw-signup__status" role="status" aria-live="polite" id="wl-status-hero" data-sw-status></p>
-
-          <div class="swl-followup" data-sw-followup hidden>
-            <p class="swl-followup__title">One more question: what do you run?</p>
-            <p class="swl-followup__lede">Your answer decides which tools SRE Wizard supports first.</p>
+          <div class="swl-reveal" data-sw-reveal hidden>
+            <p class="swl-reveal__title">What do you run? (optional)</p>
+            <p class="swl-reveal__lede">Your answer decides which tools SRE Wizard supports first.</p>
             <div class="swl-vote__row">
               <label>
                 Where are your alerts defined?
@@ -100,11 +90,17 @@ const jsonLd = {
                 </select>
               </label>
             </div>
-            <button class="sw-button" type="button" data-sw-followup-send>
-              Send my stack
-            </button>
-            <p class="sw-signup__status" role="status" aria-live="polite" data-sw-followup-status></p>
+            <label class="swl-consent" for="wl-consent-hero">
+              <input id="wl-consent-hero" name="consent" type="checkbox" required />
+              <span>
+                I agree to get emails from SRE Wizard: a confirmation email, a notice when it launches and an occasional
+                question about what I need. I can unsubscribe at any time.
+              </span>
+            </label>
+            <button class="sw-button sw-button--primary" type="submit" disabled>Join the waiting list</button>
           </div>
+
+          <p class="sw-signup__status" role="status" aria-live="polite" id="wl-status-hero" data-sw-status></p>
           <p class="sw-signup__note" id="wl-note-hero">
             Joining is optional. To unsubscribe, reply to any of our emails or write to srewizard@engineeringexec.tech.
             See the <a href={`${base}/sre-wizard/privacy`}>privacy policy</a> and{" "}
@@ -1308,20 +1304,12 @@ const jsonLd = {
     const button = form.querySelector<HTMLButtonElement>("button[type=submit]");
     const emailInput = form.querySelector<HTMLInputElement>("input[name=email]");
     const consentBox = form.querySelector<HTMLInputElement>("input[name=consent]");
-    const followup = form.querySelector<HTMLElement>("[data-sw-followup]");
-    const followupButton = form.querySelector<HTMLButtonElement>("[data-sw-followup-send]");
-    const followupStatus = form.querySelector<HTMLElement>("[data-sw-followup-status]");
+    const reveal = form.querySelector<HTMLElement>("[data-sw-reveal]");
+    const opener = form.querySelector<HTMLButtonElement>("[data-sw-opener]");
     let started = false;
-    let joinedEmail = "";
 
     // Posts one sign-up. "rejected" means the server refused the input.
-    // "update" marks the second step of a sign-up, which adds the tools and sends no second confirmation.
-    const send = async (
-      email: string,
-      sourceTool: string,
-      pagingTool: string,
-      update = false,
-    ): Promise<"ok" | "rejected"> => {
+    const send = async (email: string, sourceTool: string, pagingTool: string): Promise<"ok" | "rejected"> => {
       const token = await recaptchaToken();
       const response = await fetch(API_URL, {
         method: "POST",
@@ -1333,7 +1321,6 @@ const jsonLd = {
           paging_tool: pagingTool,
           placement,
           consent: true,
-          update,
           honeypot: field(form, "sw_extra"),
           recaptchaToken: token,
         }),
@@ -1364,7 +1351,26 @@ const jsonLd = {
       });
     }
 
+    // The short form opens into the full one as soon as a visitor starts on it, so there is one submit.
+    const open = () => {
+      if (reveal) reveal.hidden = false;
+      if (opener) opener.hidden = true;
+    };
+    const close = () => {
+      if (reveal) reveal.hidden = true;
+      if (opener) opener.hidden = false;
+    };
+    emailInput?.addEventListener("focus", open);
+    if (opener) {
+      opener.disabled = false;
+      opener.addEventListener("click", () => {
+        open();
+        emailInput?.focus();
+      });
+    }
+
     emailInput?.addEventListener("input", () => {
+      open();
       emailInput.removeAttribute("aria-invalid");
       say("", "");
     });
@@ -1372,6 +1378,7 @@ const jsonLd = {
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       say("", "");
+      open();
 
       if (!emailInput || !emailInput.checkValidity() || !emailInput.value.trim()) {
         emailInput?.setAttribute("aria-invalid", "true");
@@ -1392,8 +1399,8 @@ const jsonLd = {
         return;
       }
 
-      const sourceTool = followup ? "" : field(form, "source_tool");
-      const pagingTool = followup ? "" : field(form, "paging_tool");
+      const sourceTool = field(form, "source_tool");
+      const pagingTool = field(form, "paging_tool");
       const email = emailInput.value.trim();
       const label = button?.textContent ?? "";
       if (button) {
@@ -1417,13 +1424,7 @@ const jsonLd = {
           source_tool: sourceTool || "not_given",
           paging_tool: pagingTool || "not_given",
         });
-
-        // A form that asked for the email alone now asks which tools the team runs.
-        if (followup) {
-          joinedEmail = email;
-          followup.hidden = false;
-          followup.querySelector<HTMLSelectElement>("select")?.focus();
-        }
+        close();
       } catch {
         say(`That did not go through. Try again, or write to ${CONTACT}.`, "error");
       } finally {
@@ -1431,37 +1432,6 @@ const jsonLd = {
           button.disabled = false;
           button.textContent = label;
         }
-      }
-    });
-
-    // Second step: the same sign-up again, now with the tools, so the list holds both answers.
-    followupButton?.addEventListener("click", async () => {
-      const sourceTool = field(form, "source_tool");
-      const pagingTool = field(form, "paging_tool");
-      const tell = (text: string, state: "ok" | "error" | "") => {
-        if (!followupStatus) return;
-        followupStatus.textContent = text;
-        followupStatus.dataset.state = state;
-      };
-      if (!sourceTool && !pagingTool) {
-        tell("Choose at least one tool.", "error");
-        return;
-      }
-      followupButton.disabled = true;
-      try {
-        const result = await send(joinedEmail, sourceTool, pagingTool, true);
-        if (result === "rejected") throw new Error("Stack answer was rejected");
-        if (followup) followup.hidden = true;
-        say("You are on the list, and your stack is noted. Thank you.", "ok");
-        track("sw_waitlist_stack_added", {
-          form: placement,
-          source_tool: sourceTool || "not_given",
-          paging_tool: pagingTool || "not_given",
-        });
-      } catch {
-        tell(`That did not go through. Try again, or write to ${CONTACT}.`, "error");
-      } finally {
-        followupButton.disabled = false;
       }
     });
   }

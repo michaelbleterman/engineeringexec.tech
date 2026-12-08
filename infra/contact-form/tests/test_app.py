@@ -501,23 +501,24 @@ class TestWaitlistConsentAndConfirmation:
         assert kwargs["ReplyToAddresses"] == ["srewizard@engineeringexec.tech"]
         assert kwargs["Message"]["Subject"]["Data"] == "You are on the SRE Wizard waiting list"
         text = kwargs["Message"]["Body"]["Text"]["Data"]
-        assert "unsubscribe" in text
-        assert "Datadog and PagerDuty" in text
-        assert "If you did not sign up" in text
-        assert "recipient@example.com" not in text
+        html = kwargs["Message"]["Body"]["Html"]["Data"]
+        for part in (text, html):
+            assert "unsubscribe" in part
+            assert "If you did not sign up" in part
+            assert "srewizard@engineeringexec.tech" in part
+            assert "recipient@example.com" not in part
+            assert "lead@example.com" not in part
+            assert "by hand" not in part
+            assert "Bleterman" not in part
+        assert "email-logo.png" in html
 
-    def test_confirmation_without_tools(self, mock_recaptcha, mock_ses):
+    def test_confirmation_is_the_same_for_every_stack(self, mock_recaptcha, mock_ses):
+        lambda_handler(_event(body=_waitlist_body()), None)
         lambda_handler(_event(body=_waitlist_body(source_tool="", paging_tool="Other")), None)
-        text = mock_ses.send_email.call_args_list[1][1]["Message"]["Body"]["Text"]["Data"]
-        assert "You told us" not in text
-
-    def test_stack_update_sends_no_second_confirmation(self, mock_recaptcha, mock_ses):
-        resp = lambda_handler(_event(body=_waitlist_body(update=True)), None)
-        assert resp["statusCode"] == 200
-        assert mock_ses.send_email.call_count == 1
-        kwargs = mock_ses.send_email.call_args[1]
-        assert kwargs["Message"]["Subject"]["Data"] == "SRE Wizard waiting list: stack added"
-        assert kwargs["Destination"] == {"ToAddresses": ["recipient@example.com"]}
+        first = mock_ses.send_email.call_args_list[1][1]["Message"]["Body"]
+        second = mock_ses.send_email.call_args_list[3][1]["Message"]["Body"]
+        assert first == second
+        assert "Datadog" not in first["Html"]["Data"] + first["Text"]["Data"]
 
     def test_confirmation_failure_does_not_fail_sign_up(self, mock_recaptcha, mock_ses):
         mock_ses.send_email.side_effect = [None, Exception("bounce lead@example.com")]

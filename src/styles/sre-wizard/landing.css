@@ -42,6 +42,7 @@
   text-wrap: pretty;
 }
 .swl-signup {
+  grid-template-columns: minmax(0, 1fr);
   width: 100%;
   max-width: var(--sw-signup-max);
   text-align: left;
@@ -460,7 +461,7 @@
 }
 @media (min-width: 768px) {
   .swl-vote__row {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
 .swl-vote label {
@@ -713,9 +714,11 @@ html {
   }
 }
 
-/* Second step of the hero sign-up: which tools the team runs. */
-.swl-followup {
+/* The part of the hero sign-up that opens when a visitor starts on it. */
+.swl-reveal {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: var(--sw-space-3);
   padding: var(--sw-space-4);
   border: 1px solid var(--sw-color-border-strong);
@@ -723,31 +726,28 @@ html {
   background: var(--sw-color-surface);
   text-align: left;
 }
-.swl-followup[hidden] {
+.swl-reveal[hidden] {
   display: none;
 }
-.swl-followup p {
+.swl-reveal p {
   margin: 0;
 }
-.swl-followup__title {
+.swl-reveal__title {
   font-weight: var(--sw-weight-semibold);
   color: var(--sw-color-text);
 }
-.swl-followup__lede {
+.swl-reveal__lede {
   font-size: var(--sw-text-sm);
   color: var(--sw-color-text-muted);
 }
-.swl-followup label {
+.swl-reveal .swl-vote__row label {
   display: grid;
   gap: var(--sw-space-1);
   font-size: var(--sw-text-sm);
   font-weight: var(--sw-weight-semibold);
 }
-.swl-followup .sw-button {
+.swl-reveal .sw-button {
   justify-self: start;
-}
-.swl-followup .sw-signup__status {
-  min-height: 0;
 }
 .swl-prose h3 {
   margin-top: var(--sw-space-5);
@@ -771,4 +771,7 @@ html {
   margin: 0.1rem 0 0;
   accent-color: var(--sw-color-accent);
   cursor: pointer;
+}
+.swl-signup .sw-button[hidden] {
+  display: none;
 }
