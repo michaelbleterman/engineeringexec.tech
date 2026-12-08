@@ -454,22 +454,6 @@
   gap: var(--sw-space-4);
   max-width: 44rem;
 }
-.swl-vote__row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--sw-space-4);
-}
-@media (min-width: 768px) {
-  .swl-vote__row {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-}
-.swl-vote label {
-  display: grid;
-  gap: var(--sw-space-1);
-  font-size: var(--sw-text-sm);
-  font-weight: var(--sw-weight-semibold);
-}
 .swl-vote .sw-button {
   justify-self: start;
 }
@@ -740,12 +724,6 @@ html {
   font-size: var(--sw-text-sm);
   color: var(--sw-color-text-muted);
 }
-.swl-reveal .swl-vote__row label {
-  display: grid;
-  gap: var(--sw-space-1);
-  font-size: var(--sw-text-sm);
-  font-weight: var(--sw-weight-semibold);
-}
 .swl-reveal .sw-button {
   justify-self: start;
 }
@@ -773,5 +751,70 @@ html {
   cursor: pointer;
 }
 .swl-signup .sw-button[hidden] {
+  display: none;
+}
+
+/* Tool questions on the sign-up forms: tick any number, name another under "Other". */
+.swl-tools {
+  display: grid;
+  gap: var(--sw-space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.swl-tools legend {
+  margin-bottom: var(--sw-space-2);
+  padding: 0;
+  font-size: var(--sw-text-sm);
+  font-weight: var(--sw-weight-semibold);
+  color: var(--sw-color-text);
+}
+.swl-tools__hint {
+  margin-left: var(--sw-space-1);
+  font-weight: var(--sw-weight-regular);
+  color: var(--sw-color-text-muted);
+}
+.swl-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sw-space-2);
+}
+.swl-chip {
+  position: relative;
+  display: inline-flex;
+  cursor: pointer;
+}
+.swl-chip input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.swl-chip span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0 var(--sw-space-3);
+  border: 1px solid var(--sw-color-border-strong);
+  border-radius: 999px;
+  font-size: var(--sw-text-sm);
+  color: var(--sw-color-text);
+  background: transparent;
+}
+.swl-chip input:checked + span {
+  border-color: var(--sw-color-accent);
+  background: var(--sw-color-accent);
+  color: var(--sw-color-on-accent);
+  font-weight: var(--sw-weight-semibold);
+}
+.swl-chip input:focus-visible + span {
+  outline: 2px solid var(--sw-color-accent-hover);
+  outline-offset: 2px;
+}
+.swl-tools__other[hidden] {
   display: none;
 }

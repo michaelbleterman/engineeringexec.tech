@@ -278,8 +278,10 @@ def _waitlist_body(**overrides):
     data = {
         "form": "sre-wizard-waitlist",
         "email": "lead@example.com",
-        "source_tool": "Datadog",
-        "paging_tool": "PagerDuty",
+        "source_tools": ["Datadog"],
+        "source_other": "",
+        "paging_tools": ["PagerDuty"],
+        "paging_other": "",
         "placement": "closing",
         "consent": True,
         "recaptchaToken": "valid-token",
@@ -324,7 +326,7 @@ class TestWaitlistSubmission:
 
     def test_tools_are_optional(self, mock_recaptcha, mock_ses):
         resp = lambda_handler(
-            _event(body=_waitlist_body(source_tool="", paging_tool="", placement="hero")), None
+            _event(body=_waitlist_body(source_tools=[], paging_tools=[], placement="hero")), None
         )
         assert resp["statusCode"] == 200
         text = mock_ses.send_email.call_args_list[0][1]["Message"]["Body"]["Text"]["Data"]
@@ -356,24 +358,57 @@ class TestWaitlistSubmission:
         mock_ses.send_email.assert_not_called()
 
     def test_unknown_source_tool_rejected(self, mock_recaptcha, mock_ses):
-        resp = lambda_handler(_event(body=_waitlist_body(source_tool="Free text\nBcc: x")), None)
+        resp = lambda_handler(_event(body=_waitlist_body(source_tools=["Free text\nBcc: x"])), None)
         assert resp["statusCode"] == 400
         mock_ses.send_email.assert_not_called()
 
     def test_unknown_paging_tool_rejected(self, mock_recaptcha, mock_ses):
-        resp = lambda_handler(_event(body=_waitlist_body(paging_tool="Something else")), None)
+        resp = lambda_handler(_event(body=_waitlist_body(paging_tools=["PagerDuty", "Something else"])), None)
         assert resp["statusCode"] == 400
+
+    def test_several_tools_are_listed(self, mock_recaptcha, mock_ses):
+        body = _waitlist_body(source_tools=["Grafana", "Datadog", "Datadog"], paging_tools=["Opsgenie", "PagerDuty"])
+        assert lambda_handler(_event(body=body), None)["statusCode"] == 200
+        text = mock_ses.send_email.call_args_list[0][1]["Message"]["Body"]["Text"]["Data"]
+        assert "Alerts defined in: Datadog, Grafana\n" in text
+        assert "Paging tools: Opsgenie, PagerDuty\n" in text
+
+    def test_other_tool_text_is_kept_and_cleaned(self, mock_recaptcha, mock_ses):
+        body = _waitlist_body(source_tools=["Datadog", "Other"], source_other="  Zabbix\r\nBcc: x@example.com <b> ")
+        assert lambda_handler(_event(body=body), None)["statusCode"] == 200
+        text = mock_ses.send_email.call_args_list[0][1]["Message"]["Body"]["Text"]["Data"]
+        assert "Alerts defined in: Datadog, Other (Zabbix Bcc x example.com b)\n" in text
+
+    def test_other_text_is_ignored_unless_other_is_ticked(self, mock_recaptcha, mock_ses):
+        body = _waitlist_body(source_tools=["Datadog"], source_other="Zabbix")
+        lambda_handler(_event(body=body), None)
+        text = mock_ses.send_email.call_args_list[0][1]["Message"]["Body"]["Text"]["Data"]
+        assert "Zabbix" not in text
+
+    def test_other_without_text(self, mock_recaptcha, mock_ses):
+        lambda_handler(_event(body=_waitlist_body(paging_tools=["Other"])), None)
+        text = mock_ses.send_email.call_args_list[0][1]["Message"]["Body"]["Text"]["Data"]
+        assert "Paging tools: Other\n" in text
+
+    def test_long_other_text_rejected(self, mock_recaptcha, mock_ses):
+        body = _waitlist_body(source_tools=["Other"], source_other="x" * 81)
+        assert lambda_handler(_event(body=body), None)["statusCode"] == 400
+        mock_ses.send_email.assert_not_called()
+
+    def test_too_many_tools_rejected(self, mock_recaptcha, mock_ses):
+        body = _waitlist_body(source_tools=["Datadog"] * 50)
+        assert lambda_handler(_event(body=body), None)["statusCode"] == 400
 
     def test_non_string_email_rejected(self, mock_recaptcha, mock_ses):
         resp = lambda_handler(_event(body=_waitlist_body(email=["lead@example.com"])), None)
         assert resp["statusCode"] == 400
         mock_ses.send_email.assert_not_called()
 
-    def test_non_string_tool_is_ignored(self, mock_recaptcha, mock_ses):
-        resp = lambda_handler(_event(body=_waitlist_body(source_tool={"a": 1})), None)
-        assert resp["statusCode"] == 200
-        text = mock_ses.send_email.call_args_list[0][1]["Message"]["Body"]["Text"]["Data"]
-        assert "Alerts defined in: not given" in text
+    def test_malformed_tool_answers_rejected(self, mock_recaptcha, mock_ses):
+        for bad in ({"source_tools": "Datadog"}, {"source_tools": [{"a": 1}]}, {"paging_other": ["x"]}):
+            resp = lambda_handler(_event(body=_waitlist_body(**bad)), None)
+            assert resp["statusCode"] == 400
+        mock_ses.send_email.assert_not_called()
 
     def test_non_string_form_takes_contact_path(self, mock_recaptcha, mock_ses):
         resp = lambda_handler(_event(body=_waitlist_body(form=["sre-wizard-waitlist"])), None)
@@ -526,7 +561,7 @@ class TestWaitlistConsentAndConfirmation:
 
     def test_confirmation_is_the_same_for_every_stack(self, mock_recaptcha, mock_ses):
         lambda_handler(_event(body=_waitlist_body()), None)
-        lambda_handler(_event(body=_waitlist_body(source_tool="", paging_tool="Other")), None)
+        lambda_handler(_event(body=_waitlist_body(source_tools=[], paging_tools=["Other"], paging_other="Zabbix")), None)
         first = mock_ses.send_email.call_args_list[1][1]["Message"]["Body"]
         second = mock_ses.send_email.call_args_list[3][1]["Message"]["Body"]
         assert first == second

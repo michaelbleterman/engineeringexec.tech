@@ -1,0 +1,75 @@
+---
+// The two "which tools do you run" questions of the waiting-list form.
+// The lists must match the allow-lists in infra/contact-form/src/app.py.
+interface Props {
+  /** Makes the ids unique when the page holds more than one form. */
+  id: string;
+}
+
+const { id } = Astro.props;
+
+const questions = [
+  {
+    name: "source",
+    legend: "Where are your alerts defined?",
+    otherLabel: "Other alerting tool",
+    tools: [
+      "Datadog",
+      "Grafana",
+      "Prometheus and Alertmanager",
+      "Coralogix",
+      "New Relic",
+      "CloudWatch",
+      "Elastic",
+      "Splunk",
+    ],
+  },
+  {
+    name: "paging",
+    legend: "What pages your team?",
+    otherLabel: "Other paging tool",
+    tools: [
+      "PagerDuty",
+      "Jira Service Management",
+      "Opsgenie",
+      "incident.io",
+      "Rootly",
+      "Splunk On-Call",
+      "Grafana OnCall",
+    ],
+  },
+];
+---
+
+{
+  questions.map(({ name, legend, otherLabel, tools }) => (
+    <fieldset class="swl-tools">
+      <legend>
+        {legend} <span class="swl-tools__hint">Choose all that apply</span>
+      </legend>
+      <div class="swl-chips">
+        {tools.map((tool) => (
+          <label class="swl-chip">
+            <input type="checkbox" name={`${name}_tools`} value={tool} />
+            <span>{tool}</span>
+          </label>
+        ))}
+        <label class="swl-chip">
+          <input type="checkbox" name={`${name}_tools`} value="Other" data-sw-other={`wl-${name}-other-${id}`} />
+          <span>Other</span>
+        </label>
+      </div>
+      <input
+        class="sw-input swl-tools__other"
+        id={`wl-${name}-other-${id}`}
+        name={`${name}_other`}
+        type="text"
+        maxlength="80"
+        autocomplete="off"
+        placeholder="Which one?"
+        aria-label={otherLabel}
+        hidden
+      />
+    </fieldset>
+  ))
+}

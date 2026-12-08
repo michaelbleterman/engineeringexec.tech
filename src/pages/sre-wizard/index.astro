@@ -1,5 +1,6 @@
 ---
 import SreWizardLayout from "../../layouts/SreWizardLayout.astro";
+import ToolQuestions from "../../components/sre-wizard/ToolQuestions.astro";
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -59,37 +60,7 @@ const jsonLd = {
           <div class="swl-reveal" data-sw-reveal hidden>
             <p class="swl-reveal__title">What do you run? (optional)</p>
             <p class="swl-reveal__lede">Your answer decides which tools SRE Wizard supports first.</p>
-            <div class="swl-vote__row">
-              <label>
-                Where are your alerts defined?
-                <select class="sw-input" name="source_tool">
-                  <option value="">Choose a tool</option>
-                  <option>Datadog</option>
-                  <option>Grafana</option>
-                  <option>Prometheus and Alertmanager</option>
-                  <option>Coralogix</option>
-                  <option>New Relic</option>
-                  <option>CloudWatch</option>
-                  <option>Elastic</option>
-                  <option>Splunk</option>
-                  <option>Other</option>
-                </select>
-              </label>
-              <label>
-                What pages your team?
-                <select class="sw-input" name="paging_tool">
-                  <option value="">Choose a tool</option>
-                  <option>PagerDuty</option>
-                  <option>Jira Service Management</option>
-                  <option>Opsgenie</option>
-                  <option>incident.io</option>
-                  <option>Rootly</option>
-                  <option>Splunk On-Call</option>
-                  <option>Grafana OnCall</option>
-                  <option>Other</option>
-                </select>
-              </label>
-            </div>
+            <ToolQuestions id="hero" />
             <label class="swl-consent" for="wl-consent-hero">
               <input id="wl-consent-hero" name="consent" type="checkbox" required />
               <span>
@@ -1174,37 +1145,7 @@ const jsonLd = {
             aria-describedby="wl-status-closing wl-note-closing"
           />
         </div>
-        <div class="swl-vote__row">
-          <label>
-            Where are your alerts defined?
-            <select class="sw-input" name="source_tool">
-              <option value="">Choose a tool</option>
-              <option>Datadog</option>
-              <option>Grafana</option>
-              <option>Prometheus and Alertmanager</option>
-              <option>Coralogix</option>
-              <option>New Relic</option>
-              <option>CloudWatch</option>
-              <option>Elastic</option>
-              <option>Splunk</option>
-              <option>Other</option>
-            </select>
-          </label>
-          <label>
-            What pages your team?
-            <select class="sw-input" name="paging_tool">
-              <option value="">Choose a tool</option>
-              <option>PagerDuty</option>
-              <option>Jira Service Management</option>
-              <option>Opsgenie</option>
-              <option>incident.io</option>
-              <option>Rootly</option>
-              <option>Splunk On-Call</option>
-              <option>Grafana OnCall</option>
-              <option>Other</option>
-            </select>
-          </label>
-        </div>
+        <ToolQuestions id="closing" />
         <label class="swl-consent" for="wl-consent-closing">
           <input id="wl-consent-closing" name="consent" type="checkbox" required />
           <span>
@@ -1298,6 +1239,28 @@ const jsonLd = {
     return element instanceof HTMLInputElement || element instanceof HTMLSelectElement ? element.value.trim() : "";
   }
 
+  type ToolAnswer = { tools: string[]; other: string };
+
+  // The ticked tools of one question, and the free text when "Other" is ticked.
+  function toolAnswer(form: HTMLFormElement, name: string): ToolAnswer {
+    const tools = [...form.querySelectorAll<HTMLInputElement>(`input[name=${name}_tools]:checked`)].map(
+      (box) => box.value,
+    );
+    return { tools, other: tools.includes("Other") ? field(form, `${name}_other`) : "" };
+  }
+
+  // Ticking "Other" shows a field to name the tool.
+  for (const box of document.querySelectorAll<HTMLInputElement>("input[data-sw-other]")) {
+    const other = document.getElementById(box.dataset.swOther ?? "");
+    if (!(other instanceof HTMLInputElement)) continue;
+    const sync = (focus: boolean) => {
+      other.hidden = !box.checked;
+      if (box.checked && focus) other.focus();
+    };
+    box.addEventListener("change", () => sync(true));
+    box.form?.addEventListener("reset", () => setTimeout(() => sync(false), 0));
+  }
+
   for (const form of document.querySelectorAll<HTMLFormElement>("form[data-sw-form]")) {
     const placement = form.dataset.swForm ?? "unknown";
     const status = form.querySelector<HTMLElement>("[data-sw-status]");
@@ -1309,7 +1272,7 @@ const jsonLd = {
     let started = false;
 
     // Posts one sign-up. "rejected" means the server refused the input.
-    const send = async (email: string, sourceTool: string, pagingTool: string): Promise<"ok" | "rejected"> => {
+    const send = async (email: string, source: ToolAnswer, paging: ToolAnswer): Promise<"ok" | "rejected"> => {
       const token = await recaptchaToken();
       const response = await fetch(API_URL, {
         method: "POST",
@@ -1317,8 +1280,10 @@ const jsonLd = {
         body: JSON.stringify({
           form: "sre-wizard-waitlist",
           email,
-          source_tool: sourceTool,
-          paging_tool: pagingTool,
+          source_tools: source.tools,
+          source_other: source.other,
+          paging_tools: paging.tools,
+          paging_other: paging.other,
           placement,
           consent: true,
           honeypot: field(form, "sw_extra"),
@@ -1399,8 +1364,8 @@ const jsonLd = {
         return;
       }
 
-      const sourceTool = field(form, "source_tool");
-      const pagingTool = field(form, "paging_tool");
+      const source = toolAnswer(form, "source");
+      const paging = toolAnswer(form, "paging");
       const email = emailInput.value.trim();
       const label = button?.textContent ?? "";
       if (button) {
@@ -1409,7 +1374,7 @@ const jsonLd = {
       }
 
       try {
-        const result = await send(email, sourceTool, pagingTool);
+        const result = await send(email, source, paging);
         if (result === "rejected") {
           // The server is stricter than the browser about what counts as an address.
           emailInput.setAttribute("aria-invalid", "true");
@@ -1421,8 +1386,9 @@ const jsonLd = {
         say("You are on the list. A confirmation email is on its way.", "ok");
         track("sw_waitlist_submitted", {
           form: placement,
-          source_tool: sourceTool || "not_given",
-          paging_tool: pagingTool || "not_given",
+          // Names from the fixed lists only. What a visitor types under "Other" is never sent to analytics.
+          source_tool: source.tools.join(", ") || "not_given",
+          paging_tool: paging.tools.join(", ") || "not_given",
         });
         close();
       } catch {

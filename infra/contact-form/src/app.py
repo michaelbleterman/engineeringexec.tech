@@ -57,6 +57,9 @@ WAITLIST_PAGING_TOOLS = frozenset({
     "Other",
 })
 WAITLIST_PLACEMENTS = frozenset({"hero", "closing"})
+# The free text a visitor may give when a tool question is answered "Other".
+MAX_OTHER_TOOL_LEN = 80
+OTHER_TOOL_RE = re.compile(r"[^A-Za-z0-9 .,+&/()\-]")
 
 # Public address shown in the confirmation email: replies and unsubscribe requests go here.
 WAITLIST_CONTACT_DEFAULT = "srewizard@engineeringexec.tech"
@@ -238,6 +241,24 @@ def _send_confirmation(sender: str, email: str) -> bool:
         return False
 
 
+def _tool_answer(body: dict, name: str, allowed: frozenset) -> str | None:
+    """One tool question as a line of text, "" when unanswered, None when invalid."""
+    tools = body.get(f"{name}_tools", [])
+    other = body.get(f"{name}_other", "")
+    if not isinstance(tools, list) or not isinstance(other, str):
+        return None
+    if len(tools) > len(allowed) or any(not isinstance(t, str) or t not in allowed for t in tools):
+        return None
+    if len(other) > MAX_OTHER_TOOL_LEN:
+        return None
+    # One stable order, whatever order the request used, and no repeats.
+    chosen = sorted(set(tools) - {"Other"})
+    if "Other" in tools:
+        named = " ".join(OTHER_TOOL_RE.sub(" ", other).split())
+        chosen.append(f"Other ({named})" if named else "Other")
+    return ", ".join(chosen)
+
+
 def _handle_waitlist(body: dict) -> dict:
     """Validate an SRE Wizard waiting-list sign-up and email it to the list mailbox."""
     def _text(key: str) -> str:
@@ -245,8 +266,6 @@ def _handle_waitlist(body: dict) -> dict:
         return value.strip() if isinstance(value, str) else ""
 
     email = _sanitize(_text("email"))
-    source_tool = _text("source_tool")
-    paging_tool = _text("paging_tool")
     placement = _text("placement")
     recaptcha_token = _text("recaptchaToken")
 
@@ -260,10 +279,11 @@ def _handle_waitlist(body: dict) -> dict:
     if len(email) > MAX_EMAIL_LEN or not WAITLIST_EMAIL_RE.match(email):
         return _error(400, "Invalid email address.")
 
-    # Tool answers are optional, but must come from the form's own lists.
-    if source_tool and source_tool not in WAITLIST_SOURCE_TOOLS:
-        return _error(400, "Invalid tool selection.")
-    if paging_tool and paging_tool not in WAITLIST_PAGING_TOOLS:
+    # Tool answers are optional. Names must come from the form's own lists, and
+    # the text given with "Other" is cut down to a short run of plain characters.
+    source = _tool_answer(body, "source", WAITLIST_SOURCE_TOOLS)
+    paging = _tool_answer(body, "paging", WAITLIST_PAGING_TOOLS)
+    if source is None or paging is None:
         return _error(400, "Invalid tool selection.")
     if placement not in WAITLIST_PLACEMENTS:
         placement = "unknown"
@@ -295,8 +315,8 @@ def _handle_waitlist(body: dict) -> dict:
                     "Text": {
                         "Data": (
                             f"Email: {email}\n"
-                            f"Alerts defined in: {source_tool or 'not given'}\n"
-                            f"Paging tool: {paging_tool or 'not given'}\n"
+                            f"Alerts defined in: {source or 'not given'}\n"
+                            f"Paging tools: {paging or 'not given'}\n"
                             f"Form: {placement}\n"
                             "Consent to emails: yes (checkbox)\n"
                         ),
