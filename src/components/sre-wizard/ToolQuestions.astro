@@ -8,68 +8,80 @@ interface Props {
 
 const { id } = Astro.props;
 
-const questions = [
-  {
-    name: "source",
-    legend: "Where are your alerts defined?",
-    otherLabel: "Other alerting tool",
-    tools: [
-      "Datadog",
-      "Grafana",
-      "Prometheus and Alertmanager",
-      "Coralogix",
-      "New Relic",
-      "CloudWatch",
-      "Elastic",
-      "Splunk",
-    ],
-  },
-  {
-    name: "paging",
-    legend: "What pages your team?",
-    otherLabel: "Other paging tool",
-    tools: [
-      "PagerDuty",
-      "Jira Service Management",
-      "Opsgenie",
-      "incident.io",
-      "Rootly",
-      "Splunk On-Call",
-      "Grafana OnCall",
-    ],
-  },
+const sourceTools = [
+  "Datadog",
+  "Grafana",
+  "Prometheus and Alertmanager",
+  "Coralogix",
+  "New Relic",
+  "CloudWatch",
+  "Elastic",
+  "Splunk",
+  "Other",
+];
+const pagingTools = [
+  "PagerDuty",
+  "Jira Service Management",
+  "Opsgenie",
+  "incident.io",
+  "Rootly",
+  "Splunk On-Call",
+  "Grafana OnCall",
+  "Other",
 ];
 ---
 
-{
-  questions.map(({ name, legend, otherLabel, tools }) => (
-    <fieldset class="swl-tools">
-      <legend>
-        {legend} <span class="swl-tools__hint">Choose all that apply</span>
-      </legend>
-      <div class="swl-chips">
-        {tools.map((tool) => (
-          <label class="swl-chip">
-            <input type="checkbox" name={`${name}_tools`} value={tool} />
-            <span>{tool}</span>
-          </label>
-        ))}
-        <label class="swl-chip">
-          <input type="checkbox" name={`${name}_tools`} value="Other" data-sw-other={`wl-${name}-other-${id}`} />
-          <span>Other</span>
-        </label>
+<div class="swl-tools">
+  <div class="swl-tools__field">
+    <span class="swl-tools__label" id={`wl-source-label-${id}`}>Where are your alerts defined?</span>
+    <details class="swl-multi" data-sw-multi>
+      <summary class="sw-input swl-multi__button" aria-labelledby={`wl-source-label-${id} wl-source-value-${id}`}>
+        <span id={`wl-source-value-${id}`} data-sw-multi-value data-empty="Choose tools">Choose tools</span>
+      </summary>
+      <div class="swl-multi__menu" role="group" aria-labelledby={`wl-source-label-${id}`}>
+        {
+          sourceTools.map((tool) => (
+            <label class="swl-multi__option">
+              <input
+                type="checkbox"
+                name="source_tools"
+                value={tool}
+                data-sw-other={tool === "Other" ? `wl-source-other-${id}` : undefined}
+              />
+              <span>{tool}</span>
+            </label>
+          ))
+        }
       </div>
-      <input
-        class="sw-input swl-tools__other"
-        id={`wl-${name}-other-${id}`}
-        name={`${name}_other`}
-        type="text"
-        maxlength="80"
-        autocomplete="off"
-        placeholder="Which one?"
-        aria-label={otherLabel}
-        hidden
-      />
-    </fieldset>
-  ))
-}
+    </details>
+    <input
+      class="sw-input"
+      id={`wl-source-other-${id}`}
+      name="source_other"
+      type="text"
+      maxlength="80"
+      autocomplete="off"
+      placeholder="Which other tool?"
+      aria-label="Other alerting tool"
+      hidden
+    />
+  </div>
+  <div class="swl-tools__field">
+    <label class="swl-tools__label" for={`wl-paging-${id}`}>What pages your team?</label>
+    <select class="sw-input" id={`wl-paging-${id}`} name="paging_tools" data-sw-other={`wl-paging-other-${id}`}>
+      <option value="">Choose a tool</option>
+      {pagingTools.map((tool) => <option>{tool}</option>)}
+    </select>
+    <input
+      class="sw-input"
+      id={`wl-paging-other-${id}`}
+      name="paging_other"
+      type="text"
+      maxlength="80"
+      autocomplete="off"
+      placeholder="Which other tool?"
+      aria-label="Other paging tool"
+      hidden
+    />
+  </div>
+</div>

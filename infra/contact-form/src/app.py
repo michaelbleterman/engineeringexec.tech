@@ -10,6 +10,11 @@ import os
 import re
 import urllib.request
 import urllib.parse
+from email.mime.image import MIMEImage
+from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
+from email.utils import formataddr, parseaddr
+from pathlib import Path
 
 logger = logging.getLogger()
 logger.setLevel(logging.INFO)
@@ -64,7 +69,9 @@ OTHER_TOOL_RE = re.compile(r"[^A-Za-z0-9 .,+&/()\-]")
 # Public address shown in the confirmation email: replies and unsubscribe requests go here.
 WAITLIST_CONTACT_DEFAULT = "srewizard@engineeringexec.tech"
 WAITLIST_PAGE_URL = "https://engineeringexec.tech/sre-wizard"
-WAITLIST_LOGO_URL = "https://engineeringexec.tech/assets/sre-wizard/email-logo.png"
+# The logo travels inside the confirmation email, so it shows without loading remote images.
+WAITLIST_LOGO_CID = "sre-wizard-logo"
+WAITLIST_LOGO_PATH = Path(__file__).with_name("email-logo.png")
 
 ALLOWED_ORIGINS: set[str] = set()
 
@@ -192,7 +199,7 @@ def _confirmation_html(contact: str) -> str:
         'style="max-width:560px;background:#ffffff;border-radius:12px;overflow:hidden;">'
         '<tr><td style="background:#090d18;padding:24px 32px;">'
         '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>'
-        f'<td style="padding-right:12px;"><img src="{WAITLIST_LOGO_URL}" width="32" height="32" alt="" '
+        f'<td style="padding-right:12px;"><img src="cid:{WAITLIST_LOGO_CID}" width="32" height="32" alt="" '
         'style="display:block;border:0;border-radius:7px;"></td>'
         f'<td style="{font}font-size:20px;font-weight:700;color:#eaeef8;">SRE Wizard</td>'
         "</tr></table></td></tr>"
@@ -219,21 +226,35 @@ def _confirmation_html(contact: str) -> str:
     )
 
 
+def _confirmation_message(sender: str, email: str, contact: str) -> bytes:
+    """The confirmation email as MIME: plain text, HTML and the logo the HTML shows."""
+    message = MIMEMultipart("related")
+    message["Subject"] = "You are on the SRE Wizard waiting list"
+    # The sender parameter may carry the contact form's display name: keep the address only.
+    message["From"] = formataddr(("SRE Wizard", parseaddr(sender)[1] or sender))
+    message["To"] = email
+    message["Reply-To"] = contact
+
+    body = MIMEMultipart("alternative")
+    body.attach(MIMEText(_confirmation_text(contact), "plain", "utf-8"))
+    body.attach(MIMEText(_confirmation_html(contact), "html", "utf-8"))
+    message.attach(body)
+
+    logo = MIMEImage(WAITLIST_LOGO_PATH.read_bytes(), "png")
+    logo.add_header("Content-ID", f"<{WAITLIST_LOGO_CID}>")
+    logo.add_header("Content-Disposition", "inline", filename="sre-wizard.png")
+    message.attach(logo)
+    return message.as_bytes()
+
+
 def _send_confirmation(sender: str, email: str) -> bool:
     """Email the person who joined. A failure here never fails the sign-up."""
     contact = os.environ.get("WAITLIST_CONTACT_EMAIL", "") or WAITLIST_CONTACT_DEFAULT
     try:
-        ses.send_email(
+        ses.send_raw_email(
             Source=sender,
-            Destination={"ToAddresses": [email]},
-            ReplyToAddresses=[contact],
-            Message={
-                "Subject": {"Data": "You are on the SRE Wizard waiting list", "Charset": "UTF-8"},
-                "Body": {
-                    "Text": {"Data": _confirmation_text(contact), "Charset": "UTF-8"},
-                    "Html": {"Data": _confirmation_html(contact), "Charset": "UTF-8"},
-                },
-            },
+            Destinations=[email],
+            RawMessage={"Data": _confirmation_message(sender, email, contact)},
         )
         return True
     except Exception as exc:

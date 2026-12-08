@@ -303,7 +303,8 @@ class TestWaitlistSubmission:
 
     def test_emails_the_sign_up(self, mock_recaptcha, mock_ses):
         lambda_handler(_event(body=_waitlist_body()), None)
-        assert mock_ses.send_email.call_count == 2
+        assert mock_ses.send_email.call_count == 1
+        assert mock_ses.send_raw_email.call_count == 1
         kwargs = mock_ses.send_email.call_args_list[0][1]
         assert kwargs["ReplyToAddresses"] == ["lead@example.com"]
         assert kwargs["Message"]["Subject"]["Data"] == "SRE Wizard waiting list sign-up"
@@ -541,14 +542,26 @@ class TestWaitlistConsentAndConfirmation:
         text = mock_ses.send_email.call_args_list[0][1]["Message"]["Body"]["Text"]["Data"]
         assert "Consent to emails: yes" in text
 
+    @staticmethod
+    def _confirmation(mock_ses, call=0):
+        """The confirmation email of one sign-up, parsed: (send kwargs, message, text, html)."""
+        import email
+
+        kwargs = mock_ses.send_raw_email.call_args_list[call][1]
+        message = email.message_from_bytes(kwargs["RawMessage"]["Data"])
+        parts = {part.get_content_type(): part for part in message.walk()}
+        text = parts["text/plain"].get_payload(decode=True).decode("utf-8")
+        html = parts["text/html"].get_payload(decode=True).decode("utf-8")
+        return kwargs, message, parts, text, html
+
     def test_confirmation_goes_to_the_person(self, mock_recaptcha, mock_ses):
         lambda_handler(_event(body=_waitlist_body()), None)
-        kwargs = mock_ses.send_email.call_args_list[1][1]
-        assert kwargs["Destination"] == {"ToAddresses": ["lead@example.com"]}
-        assert kwargs["ReplyToAddresses"] == ["srewizard@engineeringexec.tech"]
-        assert kwargs["Message"]["Subject"]["Data"] == "You are on the SRE Wizard waiting list"
-        text = kwargs["Message"]["Body"]["Text"]["Data"]
-        html = kwargs["Message"]["Body"]["Html"]["Data"]
+        kwargs, message, parts, text, html = self._confirmation(mock_ses)
+        assert kwargs["Destinations"] == ["lead@example.com"]
+        assert message["To"] == "lead@example.com"
+        assert message["From"] == "SRE Wizard <contact@engineeringexec.tech>"
+        assert message["Reply-To"] == "srewizard@engineeringexec.tech"
+        assert message["Subject"] == "You are on the SRE Wizard waiting list"
         for part in (text, html):
             assert "unsubscribe" in part
             assert "If you did not sign up" in part
@@ -557,18 +570,28 @@ class TestWaitlistConsentAndConfirmation:
             assert "lead@example.com" not in part
             assert "by hand" not in part
             assert "Bleterman" not in part
-        assert "email-logo.png" in html
+
+    def test_confirmation_carries_its_logo(self, mock_recaptcha, mock_ses):
+        lambda_handler(_event(body=_waitlist_body()), None)
+        _, _, parts, _, html = self._confirmation(mock_ses)
+        assert 'src="cid:sre-wizard-logo"' in html
+        logo = parts["image/png"]
+        assert logo["Content-ID"] == "<sre-wizard-logo>"
+        assert logo.get_payload(decode=True).startswith(b"\x89PNG")
+        assert "http://" not in html.replace("http://www.w3.org", "")
 
     def test_confirmation_is_the_same_for_every_stack(self, mock_recaptcha, mock_ses):
         lambda_handler(_event(body=_waitlist_body()), None)
-        lambda_handler(_event(body=_waitlist_body(source_tools=[], paging_tools=["Other"], paging_other="Zabbix")), None)
-        first = mock_ses.send_email.call_args_list[1][1]["Message"]["Body"]
-        second = mock_ses.send_email.call_args_list[3][1]["Message"]["Body"]
-        assert first == second
-        assert "Datadog" not in first["Html"]["Data"] + first["Text"]["Data"]
+        lambda_handler(
+            _event(body=_waitlist_body(source_tools=[], paging_tools=["Other"], paging_other="Zabbix")), None
+        )
+        first = self._confirmation(mock_ses, 0)
+        second = self._confirmation(mock_ses, 1)
+        assert first[3:] == second[3:]
+        assert "Datadog" not in first[3] + first[4]
 
     def test_confirmation_failure_does_not_fail_sign_up(self, mock_recaptcha, mock_ses):
-        mock_ses.send_email.side_effect = [None, Exception("bounce lead@example.com")]
+        mock_ses.send_raw_email.side_effect = Exception("bounce lead@example.com")
         resp = lambda_handler(_event(body=_waitlist_body()), None)
         assert resp["statusCode"] == 200
 
@@ -577,7 +600,9 @@ class TestWaitlistConsentAndConfirmation:
         resp = lambda_handler(_event(body=_waitlist_body()), None)
         assert resp["statusCode"] == 500
         assert mock_ses.send_email.call_count == 1
+        mock_ses.send_raw_email.assert_not_called()
 
     def test_contact_form_sends_no_confirmation(self, mock_recaptcha, mock_ses):
         lambda_handler(_event(body=_valid_body()), None)
         assert mock_ses.send_email.call_count == 1
+        mock_ses.send_raw_email.assert_not_called()

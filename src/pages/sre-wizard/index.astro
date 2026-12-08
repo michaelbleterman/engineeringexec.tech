@@ -1241,24 +1241,53 @@ const jsonLd = {
 
   type ToolAnswer = { tools: string[]; other: string };
 
-  // The ticked tools of one question, and the free text when "Other" is ticked.
+  // The tools chosen for one question, and the free text when "Other" is among them.
   function toolAnswer(form: HTMLFormElement, name: string): ToolAnswer {
-    const tools = [...form.querySelectorAll<HTMLInputElement>(`input[name=${name}_tools]:checked`)].map(
-      (box) => box.value,
-    );
+    const tools: string[] = [];
+    for (const control of form.querySelectorAll<HTMLInputElement | HTMLSelectElement>(`[name=${name}_tools]`)) {
+      if (control instanceof HTMLSelectElement ? control.value : control.checked) tools.push(control.value);
+    }
     return { tools, other: tools.includes("Other") ? field(form, `${name}_other`) : "" };
   }
 
-  // Ticking "Other" shows a field to name the tool.
-  for (const box of document.querySelectorAll<HTMLInputElement>("input[data-sw-other]")) {
-    const other = document.getElementById(box.dataset.swOther ?? "");
+  // Choosing "Other" shows a field to name the tool.
+  for (const control of document.querySelectorAll<HTMLInputElement | HTMLSelectElement>("[data-sw-other]")) {
+    const other = document.getElementById(control.dataset.swOther ?? "");
     if (!(other instanceof HTMLInputElement)) continue;
+    const chosen = () => (control instanceof HTMLSelectElement ? control.value === "Other" : control.checked);
     const sync = (focus: boolean) => {
-      other.hidden = !box.checked;
-      if (box.checked && focus) other.focus();
+      other.hidden = !chosen();
+      if (chosen() && focus) other.focus();
     };
-    box.addEventListener("change", () => sync(true));
-    box.form?.addEventListener("reset", () => setTimeout(() => sync(false), 0));
+    control.addEventListener("change", () => sync(control instanceof HTMLSelectElement));
+    control.form?.addEventListener("reset", () => setTimeout(() => sync(false), 0));
+  }
+
+  // The multi-select dropdown: a list of checkboxes that names its choices on the closed button.
+  for (const menu of document.querySelectorAll<HTMLDetailsElement>("details[data-sw-multi]")) {
+    const value = menu.querySelector<HTMLElement>("[data-sw-multi-value]");
+    const boxes = [...menu.querySelectorAll<HTMLInputElement>("input[type=checkbox]")];
+    const show = () => {
+      if (!value) return;
+      const chosen = boxes.filter((box) => box.checked).map((box) => box.value);
+      value.textContent = chosen.join(", ") || (value.dataset.empty ?? "");
+      value.toggleAttribute("data-chosen", chosen.length > 0);
+    };
+    for (const box of boxes) box.addEventListener("change", show);
+    boxes[0]?.form?.addEventListener("reset", () => setTimeout(show, 0));
+    document.addEventListener("click", (event) => {
+      if (menu.open && event.target instanceof Node && !menu.contains(event.target)) menu.open = false;
+    });
+    menu.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !menu.open) return;
+      menu.open = false;
+      menu.querySelector<HTMLElement>("summary")?.focus();
+    });
+    menu.addEventListener("focusout", (event) => {
+      // Tabbing away closes the list. A press on an option moves focus to the page first: that is not leaving.
+      const to = event.relatedTarget;
+      if (to instanceof Node && !menu.contains(to) && !to.contains(menu)) menu.open = false;
+    });
   }
 
   for (const form of document.querySelectorAll<HTMLFormElement>("form[data-sw-form]")) {
