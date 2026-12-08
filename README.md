@@ -63,7 +63,7 @@ scripts/
 
 Repository code and tooling are licensed under the MIT License.
 
-Blog posts, images, and authored site content are not covered by the MIT License and remain copyright the site owner unless explicitly stated otherwise. That includes the text and graphics of the SRE Wizard pages (`src/pages/sre-wizard/`) and the SRE Wizard name.
+Blog posts, images, and authored site content are not covered by the MIT License and remain copyright the site owner unless explicitly stated otherwise.
 
 ## Phased Work
 
