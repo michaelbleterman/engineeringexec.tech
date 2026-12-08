@@ -7,10 +7,10 @@ const { currentPath = "" } = Astro.props;
 const path = currentPath || Astro.url.pathname;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
-const navLinks = [
+const navLinks: { href: string; label: string; event?: string }[] = [
   { href: `${base}/`, label: "Home" },
   { href: `${base}/all-posts`, label: "All Posts" },
-  { href: "https://srewizard.engineeringexec.tech", label: "SRE Wizard" },
+  { href: "https://srewizard.engineeringexec.tech", label: "SRE Wizard", event: "sw_blog_to_product_click" },
   { href: `${base}/about`, label: "About" },
   { href: `${base}/contact`, label: "Contact" },
 ];
@@ -33,9 +33,10 @@ const navLinks = [
     <hr class="sidebar-divider" />
 
     <nav class="sidebar-nav">
-      {navLinks.map(({ href, label }) => (
+      {navLinks.map(({ href, label, event }) => (
         <a
           href={href}
+          onclick={event ? `window.gtag && gtag('event', '${event}', { product: 'sre_wizard' })` : undefined}
           class:list={["nav-link", { active: path === href || (href !== `${base}/` && path.startsWith(href)) }]}
         >
           {label}
